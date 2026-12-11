@@ -346,6 +346,32 @@ final class ThemeHelperTest extends TestCase
         $this->assertStringContainsString('/page.html.twig', $template);
     }
 
+    public function testThemeFallbackReturnsTheThemeThatHasTheTemplate(): void
+    {
+        $this->twig->method('getLoader')->willReturn($this->loader);
+
+        // Only the blank theme ships this template, like email-validation.html.twig in Mautic 7.3.
+        $this->loader->method('exists')
+            ->willReturnCallback(fn (string $template): bool => '@themes/blank/html/email-validation.html.twig' === $template);
+
+        $this->pathsHelper->method('getSystemPath')
+            ->willReturnCallback(
+                function ($path, $absolute) {
+                    switch ($path) {
+                        case 'themes':
+                            return ($absolute) ? __DIR__.'/../../../../../../themes' : 'themes';
+                        case 'themes_root':
+                            return __DIR__.'/../../../../../..';
+                    }
+                }
+            );
+
+        $this->themeHelper->setDefaultTheme('nature');
+
+        $template = $this->themeHelper->checkForTwigTemplate('@themes/goldstar/html/email-validation.html.twig');
+        $this->assertSame('@themes/blank/html/email-validation.html.twig', $template);
+    }
+
     public function testCopyWithNoNewDirName(): void
     {
         $themeHelper = new ThemeHelper(
